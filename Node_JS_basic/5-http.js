@@ -1,58 +1,63 @@
-
 const http = require('http');
 const fs = require('fs');
 
-const hostname = '127.0.0.1';
-const port = 1245;
-const database = process.argv[2];
-
-const app = http.createServer((req, res) => {
-  res.statusCode = 200;
-  res.setHeader('Content-Type', 'text/plain');
-
-  if (req.url === '/') {
-    res.end('Hello Holberton School!');
-  } else if (req.url === '/students') {
-    res.write('This is the list of our students\n');
-
-    fs.readFile(database, 'utf8', (err, data) => {
+function countStudents(path) {
+  return new Promise((resolve, reject) => {
+    if (!path) {
+      reject(new Error('Cannot load the database'));
+      return;
+    }
+    fs.readFile(path, 'utf8', (err, data) => {
       if (err) {
-        res.end('Cannot load the database');
+        reject(new Error('Cannot load the database'));
         return;
       }
 
       const lines = data.split('\n').filter((line) => line.trim() !== '');
       const students = lines.slice(1);
 
-      res.write(`Number of students: ${students.length}\n`);
-
       const fields = {};
-
       students.forEach((student) => {
-        const columns = student.split(',');
-        const firstname = columns[0];
-        const field = columns[3];
-
-        if (!fields[field]) {
-          fields[field] = [];
-        }
-
-        fields[field].push(firstname);
+        const parts = student.split(',');
+        const firstName = parts[0];
+        const field = parts[3];
+        if (!fields[field]) fields[field] = [];
+        fields[field].push(firstName);
       });
 
-      for (const field in fields) {
-        res.write(
-          `Number of students in ${field}: ${fields[field].length}. List: ${fields[field].join(', ')}\n`
-        );
+      let output = `Number of students: ${students.length}`;
+      for (const [field, names] of Object.entries(fields)) {
+        output += `\nNumber of students in ${field}: ${names.length}. List: ${names.join(', ')}`;
       }
 
-      res.end();
+      resolve(output);
     });
+  });
+}
+
+const app = http.createServer((req, res) => {
+  res.setHeader('Content-Type', 'text/plain');
+
+  if (req.url === '/') {
+    res.writeHead(200);
+    res.end('Hello Holberton School!');
+  } else if (req.url === '/students') {
+    const dbPath = process.argv[2];
+    countStudents(dbPath)
+      .then((result) => {
+        res.writeHead(200);
+        res.end(`This is the list of our students\n${result}`);
+      })
+      .catch((err) => {
+        res.writeHead(200);
+        res.end(`This is the list of our students\n${err.message}`);
+      });
   } else {
+    res.writeHead(404);
     res.end('Not found');
   }
 });
 
-app.listen(port, hostname);
+app.listen(1245);
 
 module.exports = app;
