@@ -1,40 +1,39 @@
-const fs = require("fs");
+
+const fs = require('fs');
 
 function countStudents(path) {
   return new Promise((resolve, reject) => {
-    fs.readFile(path, "utf8", (error, data) => {
-      if (error) {
-        reject(new Error("Cannot load the database"));
+    fs.readFile(path, 'utf8', (err, data) => {
+      if (err) {
+        reject(new Error('Cannot load the database'));
         return;
       }
 
-      const lines = data.split("\n");
+      const lines = data.split('\n').filter((line) => line.trim() !== '');
 
-      const students = lines
-        .slice(1)
-        .filter((line) => line.trim() !== "");
+      const students = lines.slice(1);
 
       console.log(`Number of students: ${students.length}`);
 
-      const studentsByField = {};
+      const fields = {};
 
       students.forEach((student) => {
-        const [firstname, lastname, age, field] = student.split(",");
+        const columns = student.split(',');
+        const firstname = columns[0];
+        const field = columns[3];
 
-        if (!studentsByField[field]) {
-          studentsByField[field] = [];
+        if (!fields[field]) {
+          fields[field] = [];
         }
 
-        studentsByField[field].push(firstname);
+        fields[field].push(firstname);
       });
 
-      Object.keys(studentsByField).forEach((field) => {
-        const names = studentsByField[field];
-
+      for (const field in fields) {
         console.log(
-          `Number of students in ${field}: ${names.length}. List: ${names.join(", ")}`
+          `Number of students in ${field}: ${fields[field].length}. List: ${fields[field].join(', ')}`
         );
-      });
+      }
 
       resolve();
     });
