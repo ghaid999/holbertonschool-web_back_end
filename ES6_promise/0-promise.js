@@ -1,3 +1,9 @@
-const myPromise = new Promise((resolve, reject) => {
-  resolve('Success!');
-});
+export default function getResponseFromAPI() {
+  return new Promise((resolve, reject) => {
+    if (true) {
+      resolve();
+    } else {
+      reject();
+    }
+  });
+}
