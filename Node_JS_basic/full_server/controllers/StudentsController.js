@@ -1,40 +1,42 @@
 import readDatabase from '../utils';
 
 class StudentsController {
-  static getAllStudents(request, response) {
-    const database = process.argv[2];
-
-    return readDatabase(database)
+  static getAllStudents(request, response, DATABASE) {
+    readDatabase(DATABASE)
       .then((fields) => {
-        let output = 'This is the list of our students';
+        const students = [];
 
-        const sortedFields = Object.keys(fields).sort(
-          (a, b) => a.toLowerCase().localeCompare(b.toLowerCase())
-        );
+        let msg;
 
-        sortedFields.forEach((field) => {
-          output += `\nNumber of students in ${field}: ${fields[field].length}. List: ${fields[field].join(', ')}`;
-        });
+        students.push('This is the list of our students');
 
-        return response.status(200).send(output);
+        for (const key of Object.keys(fields)) {
+          msg = `Number of students in ${key}: ${fields[key].length
+          }. List: ${fields[key].join(', ')}`;
+
+          students.push(msg);
+        }
+        response.send(200, `${students.join('\n')}`);
       })
-      .catch(() => response.status(500).send('Cannot load the database'));
+      .catch(() => {
+        response.send(500, 'Cannot load the database');
+      });
   }
 
-  static getAllStudentsByMajor(request, response) {
-    const major = request.params.major;
+  static getAllStudentsByMajor(request, response, DATABASE) {
+    const { major } = request.params;
 
     if (major !== 'CS' && major !== 'SWE') {
-      return response.status(500).send('Major parameter must be CS or SWE');
+      response.send(500, 'Major parameter must be CS or SWE');
+    } else {
+      readDatabase(DATABASE)
+        .then((fields) => {
+          const students = fields[major];
+
+          response.send(200, `List: ${students.join(', ')}`);
+        })
+        .catch(() => response.send(500, 'Cannot load the database'));
     }
-
-    const database = process.argv[2];
-
-    return readDatabase(database)
-      .then((fields) => {
-        return response.status(200).send(`List: ${fields[major].join(', ')}`);
-      })
-      .catch(() => response.status(500).send('Cannot load the database'));
   }
 }
 
